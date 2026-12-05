@@ -403,6 +403,12 @@ impl ConfigBuilder {
         self
     }
 
+    /// Requires all queries to be typed, otherwise generation will fail
+    pub fn require_typed(mut self, require_typed: bool) -> Self {
+        self.config.require_typed = require_typed;
+        self
+    }
+
     /// Set custom type settings
     pub fn types(mut self, types: Types) -> Self {
         self.config.types = types;

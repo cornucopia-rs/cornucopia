@@ -603,7 +603,13 @@ fn prepare_query(
                 .clone();
 
             if config.require_typed {
-                validation::require_typed_param(&ty, &module.info, &sql_span, col_ty.name())?;
+                validation::require_typed_param(
+                    &ty,
+                    &module.info,
+                    col_name.span,
+                    &col_name.value,
+                    col_ty.name(),
+                )?;
             }
 
             let is_nullable = nullity.is_some_and(|n| n.nullable);

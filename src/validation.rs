@@ -277,15 +277,17 @@ pub(crate) fn named_struct_field(
 pub(crate) fn require_typed_param(
     ty: &CornucopiaType,
     info: &ModuleInfo,
-    query: &SourceSpan,
+    param: SourceSpan,
     name: &str,
+    ty_name: &str,
 ) -> Result<(), Box<Error>> {
     crate::codegen::gen_param_postgres_type(ty)
         .ok_or_else(|| {
             Box::new(Error::UntypedParam {
                 src: info.into(),
-                query: *query,
+                param,
                 name: name.to_string(),
+                ty_name: ty_name.to_string(),
             })
         })
         .map(|_| ())
@@ -505,13 +507,14 @@ pub mod error {
             #[label("from {ty} declared here")]
             pos: SourceSpan,
         },
-        #[error("parameter `{name}` cannot be used in typed queries")]
+        #[error("parameter `{name}` of type `{ty_name}` cannot be used in typed queries")]
         UntypedParam {
             #[source_code]
             src: NamedSource<Arc<String>>,
             name: String,
-            #[label("in query declared here")]
-            query: SourceSpan,
+            ty_name: String,
+            #[label("parameter declared here")]
+            param: SourceSpan,
         },
     }
 }

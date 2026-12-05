@@ -87,15 +87,22 @@ pub(crate) struct ErrorTest {
     pub(crate) name: String,
     pub(crate) query: Option<String>,
     pub(crate) schema: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub(crate) require_typed: bool,
     pub(crate) error: String,
 }
 
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
 impl From<&ErrorTest> for Config {
-    fn from(_error_test: &ErrorTest) -> Self {
+    fn from(error_test: &ErrorTest) -> Self {
         Config::builder()
             .r#async(false)
             .sync(true)
             .derive_traits(vec!["serde::Serialize".to_string()])
+            .require_typed(error_test.require_typed)
             .build()
     }
 }
