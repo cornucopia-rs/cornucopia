@@ -661,13 +661,37 @@ fn builtin_type_name(ty: &Type) -> Option<&'static str> {
 }
 
 fn builtin_type_const(ty: &Type) -> Option<proc_macro2::TokenStream> {
-    let ident = format_ident!("{}", builtin_type_name(ty)?);
-    Some(quote!(postgres_types::Type::#ident))
+    if let Some(ident) = builtin_type_name(ty) {
+        let ident = format_ident!("{}", ident);
+        Some(quote!(postgres_types::Type::#ident))
+    } else {
+        builtin_type_oid_fallback(ty)
+    }
 }
 
-fn builtin_type_array_const(ty: &Type) -> Option<proc_macro2::TokenStream> {
-    let ident = format_ident!("{}_ARRAY", builtin_type_name(ty)?);
-    Some(quote!(postgres_types::Type::#ident))
+fn builtin_type_array_const(
+    element_ty: &Type,
+    array_ty: &Type,
+) -> Option<proc_macro2::TokenStream> {
+    if let Some(ident) = builtin_type_name(element_ty) {
+        let ident = format_ident!("{}_ARRAY", ident);
+        Some(quote!(postgres_types::Type::#ident))
+    } else {
+        builtin_type_oid_fallback(array_ty)
+    }
+}
+
+/// Fall back to reconstructing a built-in type from its OID at runtime.
+///
+/// Types that are not known to `postgres_types` (for example extension types
+/// such as `citext`) cannot be reconstructed this way and remain untyped.
+fn builtin_type_oid_fallback(ty: &Type) -> Option<proc_macro2::TokenStream> {
+    Type::from_oid(ty.oid())?;
+    let oid = proc_macro2::Literal::u32_unsuffixed(ty.oid());
+    Some(quote! {
+        postgres_types::Type::from_oid(#oid)
+            .expect("Cornucopia validated this built-in PostgreSQL parameter type")
+    })
 }
 
 pub fn gen_param_postgres_type(ty: &CornucopiaType) -> Option<proc_macro2::TokenStream> {
@@ -678,21 +702,16 @@ pub fn gen_param_postgres_type(ty: &CornucopiaType) -> Option<proc_macro2::Token
             borrowed_name: _,
             is_copy: _,
         } => builtin_type_const(pg_ty),
-        CornucopiaType::Array { inner } => match inner.as_ref() {
+        CornucopiaType::Array { pg_ty, inner } => match inner.as_ref() {
             CornucopiaType::Simple {
-                pg_ty,
+                pg_ty: element_pg_ty,
                 rust_name: _,
                 borrowed_name: _,
                 is_copy: _,
-            } => builtin_type_array_const(pg_ty),
-            CornucopiaType::Array { inner: _ } => None,
-            CornucopiaType::Domain { pg_ty: _, inner: _ } => None,
-            CornucopiaType::Custom {
-                pg_ty: _,
-                struct_name: _,
-                is_copy: _,
-                is_params: _,
-            } => None,
+            } => builtin_type_array_const(element_pg_ty, pg_ty),
+            CornucopiaType::Array { .. } => None,
+            CornucopiaType::Domain { .. } => None,
+            CornucopiaType::Custom { .. } => None,
         },
         CornucopiaType::Domain { pg_ty: _, inner: _ } => None,
         CornucopiaType::Custom {
