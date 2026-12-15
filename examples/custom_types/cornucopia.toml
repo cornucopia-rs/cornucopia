@@ -15,7 +15,7 @@ derive-traits = ["serde::Deserialize"]
 attributes = ["repr(u8)"]
 
 [types.mapping]
-"public.element" = "db_types::element::Element"
+"public.element" = { rust-type = "db_types::element::Element", is-copy = false }
 "pg_catalog.timestamp" = "time::PrimitiveDateTime"
 "pg_catalog.timestamptz" = "time::OffsetDateTime"
 "pg_catalog.time" = "time::Time"

@@ -14,6 +14,16 @@ use crate::{
 
 use self::error::Error;
 
+/// Whether a generated Rust type string refers to the `'a` lifetime.
+pub(crate) fn uses_lifetime(ty: &str) -> bool {
+    ty.match_indices("'a").any(|(i, m)| {
+        !ty[i + m.len()..]
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_alphanumeric() || c == '_')
+    })
+}
+
 /// A struct containing a postgres type and its Rust-equivalent.
 #[derive(PartialEq, Eq, Debug, Clone)]
 pub(crate) enum CornucopiaType {
@@ -62,11 +72,14 @@ impl CornucopiaType {
             {
                 false
             }
+            // Only report a lifetime when the borrowed type actually uses one.
             CornucopiaType::Simple {
-                borrowed_name: Some(_),
+                borrowed_name: Some(borrowed),
                 ..
-            } => true,
-            CornucopiaType::Simple { .. } => !self.is_copy(),
+            } => uses_lifetime(borrowed),
+            CornucopiaType::Simple {
+                rust_name, is_copy, ..
+            } => !is_copy && matches!(rust_name.as_str(), "String" | "Vec<u8>"),
             CornucopiaType::Domain { inner, .. } | CornucopiaType::Array { inner } => {
                 inner.is_ref()
             }
@@ -574,5 +587,41 @@ pub(crate) mod error {
             col_name: String,
             col_ty: String,
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use postgres_types::{Kind, Type};
+
+    use super::{CornucopiaType, uses_lifetime};
+
+    fn mapped(rust_name: &str, borrowed_name: Option<&str>, is_copy: bool) -> CornucopiaType {
+        CornucopiaType::Simple {
+            pg_ty: Type::new("vector".into(), 0, Kind::Simple, "public".into()),
+            rust_name: rust_name.into(),
+            borrowed_name: borrowed_name.map(Into::into),
+            is_copy,
+        }
+    }
+
+    #[test]
+    fn detects_lifetime_in_type() {
+        assert!(uses_lifetime("&'a str"));
+        assert!(uses_lifetime("my::Ref<'a>"));
+        assert!(uses_lifetime("Ref<'a, T>"));
+        assert!(!uses_lifetime("pgvector::Vector"));
+        assert!(!uses_lifetime("Ref<'ab>"));
+        assert!(!uses_lifetime("Ref<'a_b>"));
+    }
+
+    #[test]
+    fn non_copy_mapping_without_lifetime_is_not_ref() {
+        assert!(!mapped("pgvector::Vector", None, false).is_ref());
+        assert!(!mapped("pgvector::Vector", Some("pgvector::Vector"), false).is_ref());
+        assert!(mapped("my::Owned", Some("my::Ref<'a>"), false).is_ref());
+        assert!(mapped("String", None, false).is_ref());
+        assert!(mapped("Vec<u8>", None, false).is_ref());
+        assert!(!mapped("i32", None, true).is_ref());
     }
 }

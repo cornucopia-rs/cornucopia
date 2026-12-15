@@ -13,3 +13,11 @@ FROM
    characters
 WHERE
     element = :element;
+
+--! characters_by_element_and_quality
+SELECT
+    element, quality
+FROM
+   characters
+WHERE
+    element = :element AND quality = :quality;

@@ -1,6 +1,13 @@
 // Take a look at the generated `cornucopia` crate if you want to
 // see what it looks like under the hood.
-use cornucopia::queries::module_1::{characters, select_character_by_element};
+use cornucopia::{
+    client::Params,
+    queries::module_1::{
+        CharactersByElementAndQualityParams, characters, characters_by_element_and_quality,
+        select_character_by_element,
+    },
+    types::Quality,
+};
 
 #[tokio::main]
 pub async fn main() {
@@ -19,6 +26,19 @@ pub async fn main() {
         .unwrap();
 
     dbg!(character);
+
+    let matches = characters_by_element_and_quality()
+        .params(
+            &client,
+            &CharactersByElementAndQualityParams {
+                element: db_types::element::Element::Hydro,
+                quality: Quality::Ssr,
+            },
+        )
+        .all()
+        .await
+        .unwrap();
+    dbg!(matches);
 }
 
 /// Connection pool configuration.
