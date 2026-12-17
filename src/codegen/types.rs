@@ -722,3 +722,82 @@ pub fn gen_param_postgres_type(ty: &CornucopiaType) -> Option<proc_macro2::Token
         } => None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use postgres_types::{Kind, Type};
+    use quote::quote;
+
+    use super::gen_param_postgres_type;
+    use crate::type_registrar::CornucopiaType;
+
+    fn simple(pg_ty: Type) -> CornucopiaType {
+        CornucopiaType::Simple {
+            pg_ty,
+            rust_name: "T".to_string(),
+            borrowed_name: None,
+            is_copy: true,
+        }
+    }
+
+    fn array(pg_ty: Type, element: Type) -> CornucopiaType {
+        CornucopiaType::Array {
+            pg_ty,
+            inner: Rc::new(simple(element)),
+        }
+    }
+
+    fn param_type(ty: &CornucopiaType) -> Option<String> {
+        gen_param_postgres_type(ty).map(|tokens| tokens.to_string())
+    }
+
+    fn from_oid(oid: u32) -> String {
+        let oid = proc_macro2::Literal::u32_unsuffixed(oid);
+        quote! {
+            postgres_types::Type::from_oid(#oid)
+                .expect("Cornucopia validated this built-in PostgreSQL parameter type")
+        }
+        .to_string()
+    }
+
+    #[test]
+    fn listed_builtin_types_use_constants() {
+        assert_eq!(
+            param_type(&simple(Type::INT4)),
+            Some(quote!(postgres_types::Type::INT4).to_string())
+        );
+        assert_eq!(
+            param_type(&array(Type::TEXT_ARRAY, Type::TEXT)),
+            Some(quote!(postgres_types::Type::TEXT_ARRAY).to_string())
+        );
+    }
+
+    #[test]
+    fn other_builtin_types_fall_back_to_oid() {
+        assert_eq!(
+            param_type(&simple(Type::POINT)),
+            Some(from_oid(Type::POINT.oid()))
+        );
+        // Arrays use the array type's OID, not the element's.
+        assert_eq!(
+            param_type(&array(Type::POINT_ARRAY, Type::POINT)),
+            Some(from_oid(Type::POINT_ARRAY.oid()))
+        );
+    }
+
+    #[test]
+    fn non_builtin_types_are_untyped() {
+        let citext = Type::new("citext".into(), 16_385, Kind::Simple, "public".into());
+        let citext_array = Type::new(
+            "_citext".into(),
+            16_390,
+            Kind::Array(citext.clone()),
+            "public".into(),
+        );
+
+        assert_eq!(param_type(&simple(citext.clone())), None);
+        assert_eq!(param_type(&array(citext_array, citext)), None);
+    }
+}

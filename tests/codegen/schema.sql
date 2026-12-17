@@ -114,6 +114,13 @@ CREATE TABLE imaginary (
     r SERIAL
 );
 
+-- `oid` is mapped in cornucopia.toml and has no named `postgres_types::Type`
+-- constant in codegen, so typed params use the `Type::from_oid` fallback.
+CREATE TABLE oid_fallback (
+    oid_ OID NOT NULL,
+    oid_array_ OID[] NOT NULL
+);
+
 -- Stress
 
 CREATE TABLE Everything (

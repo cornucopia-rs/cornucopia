@@ -2,6 +2,9 @@ destination = "codegen"
 sync = true
 async = true
 
+[types.mapping]
+"pg_catalog.oid" = "u32"
+
 [manifest.package]
 name = "codegen"
 version = "0.0.0"

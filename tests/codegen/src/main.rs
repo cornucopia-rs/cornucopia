@@ -36,8 +36,11 @@ use codegen::{
             },
         },
         params::{
-            SelectBook,
-            sync::{find_books, insert_book, params_use_twice, select_book},
+            SelectBook, SelectOidFallback,
+            sync::{
+                find_books, insert_book, insert_oid_fallback, params_use_twice, select_book,
+                select_oid_fallback,
+            },
         },
         stress::{
             Everything, EverythingArray, EverythingArrayBuiltin, EverythingArrayBuiltinParams,
@@ -111,6 +114,22 @@ pub fn test_params(client: &mut Client) {
         ]
     );
     params_use_twice().bind(client, &"name").unwrap();
+
+    // `oid` has no named `Type` constant, so these typed params go through the
+    // `Type::from_oid` fallback.
+    assert_eq!(
+        1,
+        insert_oid_fallback()
+            .bind(client, &42, &[1, 2, 3].as_slice())
+            .unwrap()
+    );
+    assert_eq!(
+        select_oid_fallback().bind(client).one().unwrap(),
+        SelectOidFallback {
+            oid_: 42,
+            oid_array_: vec![1, 2, 3]
+        }
+    );
 }
 
 pub fn test_trait_sql(client: &mut Client) {
