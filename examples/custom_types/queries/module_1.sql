@@ -21,3 +21,17 @@ FROM
    characters
 WHERE
     element = :element AND quality = :quality;
+
+--! element_qualities
+SELECT
+    ROW(element, quality)::element_quality AS element_quality
+FROM
+   characters;
+
+--! characters_by_element_quality
+SELECT
+    id
+FROM
+   characters
+WHERE
+    ROW(element, quality)::element_quality = :element_quality::element_quality;

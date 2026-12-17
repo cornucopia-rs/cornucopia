@@ -171,6 +171,7 @@ pub(crate) struct PreparedType {
     pub(crate) content: PreparedContent,
     pub(crate) is_copy: bool,
     pub(crate) is_params: bool,
+    pub(crate) has_lifetime: bool,
     pub(crate) traits: Vec<String>,
 }
 
@@ -400,7 +401,7 @@ fn prepare_type(
         struct_name,
         is_copy,
         is_params,
-        ..
+        has_lifetime,
     } = ty
     {
         let type_annotation = types.iter().find(|it| it.name.value == pg_ty.name());
@@ -462,6 +463,7 @@ fn prepare_type(
             content,
             is_copy: *is_copy,
             is_params: *is_params,
+            has_lifetime: *has_lifetime,
             traits,
         })
     } else {

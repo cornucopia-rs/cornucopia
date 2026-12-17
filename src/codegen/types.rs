@@ -71,6 +71,7 @@ fn gen_custom_type(
         content,
         is_copy,
         is_params,
+        has_lifetime,
         name,
         traits,
     } = prepared;
@@ -228,12 +229,20 @@ fn gen_custom_type(
             };
 
             if *is_copy {
-                let tosql_impl = struct_tosql(struct_name, fields, name, false, *is_params, ctx);
+                let tosql_impl =
+                    struct_tosql(struct_name, fields, name, false, *is_params, false, ctx);
                 quote! {
                     #struct_def
                     #tosql_impl
                 }
             } else {
+                // Only declare `'a` when one of the fields uses it.
+                let lifetime = if *has_lifetime {
+                    quote!(<'a>)
+                } else {
+                    quote!()
+                };
+
                 let fields_brw: Vec<_> = fields
                     .iter()
                     .map(|p| syn::parse_str::<syn::Type>(&p.brw_ty(true, ctx)).unwrap())
@@ -269,15 +278,15 @@ fn gen_custom_type(
 
                 let borrowed_struct = quote! {
                     #[derive(Debug)]
-                    pub struct #struct_name_borrowed_ident<'a> {
+                    pub struct #struct_name_borrowed_ident #lifetime {
                         #(#borrowed_fields_with_attrs,)*
                     }
 
-                    impl<'a> From<#struct_name_borrowed_ident<'a>> for #struct_name_ident {
+                    impl #lifetime From<#struct_name_borrowed_ident #lifetime> for #struct_name_ident {
                         fn from(
                             #struct_name_borrowed_ident {
                                 #(#fields_name,)*
-                            }: #struct_name_borrowed_ident<'a>,
+                            }: #struct_name_borrowed_ident #lifetime,
                         ) -> Self {
                             Self {
                                 #(#field_assignments,)*
@@ -286,7 +295,8 @@ fn gen_custom_type(
                     }
                 };
 
-                let fromsql_impl = composite_fromsql(struct_name, fields, name, schema);
+                let fromsql_impl =
+                    composite_fromsql(struct_name, fields, name, schema, *has_lifetime);
 
                 let params_struct = if !is_params {
                     let fields_ty: Vec<_> = fields
@@ -328,7 +338,7 @@ fn gen_custom_type(
 
                     quote! {
                         #[derive(Debug #derive)]
-                        pub struct #struct_name_params_ident<'a> {
+                        pub struct #struct_name_params_ident #lifetime {
                             #(#params_fields_with_attrs,)*
                         }
                     }
@@ -336,7 +346,15 @@ fn gen_custom_type(
                     quote!()
                 };
 
-                let tosql_impl = struct_tosql(struct_name, fields, name, true, *is_params, ctx);
+                let tosql_impl = struct_tosql(
+                    struct_name,
+                    fields,
+                    name,
+                    true,
+                    *is_params,
+                    *has_lifetime,
+                    ctx,
+                );
 
                 quote! {
                     #struct_def
@@ -461,20 +479,17 @@ fn struct_tosql(
     name: &str,
     is_borrow: bool,
     is_params: bool,
+    has_lifetime: bool,
     ctx: &GenCtx,
 ) -> proc_macro2::TokenStream {
-    let (post, lifetime) = if is_borrow {
-        if is_params {
-            ("Borrowed", "<'a>")
-        } else {
-            ("Params", "<'a>")
-        }
-    } else {
-        ("", "")
+    let post = match (is_borrow, is_params) {
+        (false, _) => "",
+        (true, true) => "Borrowed",
+        (true, false) => "Params",
     };
 
     let struct_name_with_post = format_ident!("{}{}", struct_name, post);
-    let lifetime_tokens = if !lifetime.is_empty() {
+    let lifetime_tokens = if is_borrow && has_lifetime {
         quote!(<'a>)
     } else {
         quote!()
@@ -592,20 +607,22 @@ fn composite_fromsql(
     fields: &[PreparedField],
     name: &str,
     schema: &str,
+    has_lifetime: bool,
 ) -> proc_macro2::TokenStream {
     let read_idx: Vec<_> = (0..fields.len()).map(syn::Index::from).collect();
 
     // Create the complete borrowed type name
     let struct_name_borrowed = format_ident!("{}Borrowed", struct_name);
+    let lifetime = if has_lifetime { quote!(<'a>) } else { quote!() };
     let field_names_idents: Vec<_> = fields
         .iter()
         .map(|p| format_ident!("{}", p.ident.rs))
         .collect();
 
     quote! {
-        impl<'a> postgres_types::FromSql<'a> for #struct_name_borrowed<'a> {
+        impl<'a> postgres_types::FromSql<'a> for #struct_name_borrowed #lifetime {
             fn from_sql(ty: &postgres_types::Type, out: &'a [u8]) ->
-                Result<#struct_name_borrowed<'a>, Box<dyn std::error::Error + Sync + Send>>
+                Result<#struct_name_borrowed #lifetime, Box<dyn std::error::Error + Sync + Send>>
             {
                 let fields = match *ty.kind() {
                     postgres_types::Kind::Composite(ref fields) => fields,
@@ -714,12 +731,7 @@ pub fn gen_param_postgres_type(ty: &CornucopiaType) -> Option<proc_macro2::Token
             CornucopiaType::Custom { .. } => None,
         },
         CornucopiaType::Domain { pg_ty: _, inner: _ } => None,
-        CornucopiaType::Custom {
-            pg_ty: _,
-            struct_name: _,
-            is_copy: _,
-            is_params: _,
-        } => None,
+        CornucopiaType::Custom { .. } => None,
     }
 }
 

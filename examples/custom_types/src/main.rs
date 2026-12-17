@@ -4,9 +4,9 @@ use cornucopia::{
     client::Params,
     queries::module_1::{
         CharactersByElementAndQualityParams, characters, characters_by_element_and_quality,
-        select_character_by_element,
+        characters_by_element_quality, element_qualities, select_character_by_element,
     },
-    types::Quality,
+    types::{ElementQualityBorrowed, Quality},
 };
 
 #[tokio::main]
@@ -39,6 +39,24 @@ pub async fn main() {
         .await
         .unwrap();
     dbg!(matches);
+
+    // `element_quality` is a composite whose fields hold no borrowed data, so
+    // its `Borrowed` struct has no lifetime.
+    let element_qualities = element_qualities().bind(&client).all().await.unwrap();
+    dbg!(&element_qualities);
+
+    let ids = characters_by_element_quality()
+        .bind(
+            &client,
+            &ElementQualityBorrowed {
+                element: db_types::element::Element::Pyro,
+                quality: Quality::Ssr,
+            },
+        )
+        .all()
+        .await
+        .unwrap();
+    dbg!(ids);
 }
 
 /// Connection pool configuration.

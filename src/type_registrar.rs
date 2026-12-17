@@ -5,7 +5,7 @@ use indexmap::{IndexMap, map::Entry};
 use postgres_types::{Kind, Type};
 
 use crate::{
-    codegen::{DependencyAnalysis, GenCtx, idx_char},
+    codegen::{DependencyAnalysis, GenCtx, ModCtx, idx_char},
     config::{Config, TypeMapping},
     parser::Span,
     read_queries::ModuleInfo,
@@ -47,6 +47,9 @@ pub(crate) enum CornucopiaType {
         struct_name: String,
         is_copy: bool,
         is_params: bool,
+        /// Whether the generated `Borrowed` and `Params` structs take the `'a`
+        /// lifetime, which is only the case when one of their fields uses it.
+        has_lifetime: bool,
     },
 }
 
@@ -84,7 +87,7 @@ impl CornucopiaType {
             CornucopiaType::Domain { inner, .. } | CornucopiaType::Array { inner, .. } => {
                 inner.is_ref()
             }
-            _ => !self.is_copy(),
+            CornucopiaType::Custom { has_lifetime, .. } => *has_lifetime,
         }
     }
 
@@ -285,11 +288,15 @@ impl CornucopiaType {
                 is_copy,
                 pg_ty,
                 struct_name,
-                ..
+                has_lifetime,
             } => {
                 if !is_copy && !is_params {
                     let path = ctx.custom_ty_path(pg_ty.schema(), struct_name);
-                    format!("{path}Params<'a>")
+                    if *has_lifetime {
+                        format!("{path}Params<'a>")
+                    } else {
+                        format!("{path}Params")
+                    }
                 } else {
                     self.brw_ty(is_inner_nullable, true, ctx)
                 }
@@ -357,13 +364,16 @@ impl CornucopiaType {
                 is_copy,
                 pg_ty,
                 struct_name,
+                has_lifetime,
                 ..
             } => {
                 let path = ctx.custom_ty_path(pg_ty.schema(), struct_name);
                 if *is_copy {
                     path
-                } else {
+                } else if *has_lifetime {
                     format!("{path}Borrowed<{lifetime}>")
+                } else {
+                    format!("{path}Borrowed")
                 }
             }
         }
@@ -401,13 +411,14 @@ impl TypeRegistrar {
         default_is_copy: bool,
         default_is_params: bool,
     ) -> Result<&Rc<CornucopiaType>, Error> {
-        fn custom(ty: &Type, is_copy: bool, is_params: bool) -> CornucopiaType {
+        fn custom(ty: &Type, is_copy: bool, is_params: bool, has_lifetime: bool) -> CornucopiaType {
             let rust_ty_name = ty.name().to_upper_camel_case();
             CornucopiaType::Custom {
                 pg_ty: ty.clone(),
                 struct_name: rust_ty_name,
                 is_copy,
                 is_params,
+                has_lifetime,
             }
         }
 
@@ -419,7 +430,7 @@ impl TypeRegistrar {
         }
 
         Ok(match ty.kind() {
-            Kind::Enum(_) => self.insert(ty, || custom(ty, true, true)),
+            Kind::Enum(_) => self.insert(ty, || custom(ty, true, true, false)),
             Kind::Array(inner_ty) => {
                 let inner = self
                     .register(name, inner_ty, query_name, module_info)?
@@ -438,12 +449,18 @@ impl TypeRegistrar {
             Kind::Composite(composite_fields) => {
                 let mut is_copy = default_is_copy;
                 let mut is_params = default_is_params;
+                // The module context only changes paths, not lifetimes.
+                let ctx = GenCtx::new(ModCtx::Types, false);
+                let mut fields_use_lifetime = false;
                 for field in composite_fields {
                     let field_ty = self.register(name, field.type_(), query_name, module_info)?;
                     is_copy &= field_ty.is_copy();
                     is_params &= field_ty.is_params();
+                    fields_use_lifetime |= uses_lifetime(&field_ty.brw_ty(false, true, &ctx));
                 }
-                self.insert(ty, || custom(ty, is_copy, is_params))
+                // `Copy` composites have no `Borrowed` or `Params` structs.
+                let has_lifetime = !is_copy && fields_use_lifetime;
+                self.insert(ty, || custom(ty, is_copy, is_params, has_lifetime))
             }
             Kind::Simple => {
                 let (rust_name, is_copy) = match *ty {

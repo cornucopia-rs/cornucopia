@@ -14,6 +14,11 @@ CREATE TYPE quality AS enum (
     'SSR'
 );
 
+CREATE TYPE element_quality AS (
+    element element,
+    quality quality
+);
+
 CREATE TABLE characters (
     id serial NOT NULL,
     name varchar(70) NOT NULL,
