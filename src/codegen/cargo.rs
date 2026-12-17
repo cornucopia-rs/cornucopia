@@ -338,14 +338,16 @@ pub fn gen_cargo_file(dependency_analysis: &DependencyAnalysis, config: &Config)
         client_features.push("with-serde_json-1");
     }
 
-    // Postgres client
-    deps.add(
-        "postgres",
-        &DependencyBuilder::new(versions::POSTGRES)
-            .features(client_features.clone())
-            .optional()
-            .into_detail(),
-    );
+    // Sync postgres client, which async-only crates don't use
+    if config.sync || !config.r#async {
+        deps.add(
+            "postgres",
+            &DependencyBuilder::new(versions::POSTGRES)
+                .features(client_features.clone())
+                .optional()
+                .into_detail(),
+        );
+    }
 
     // Async dependencies
     if config.r#async {
@@ -399,6 +401,29 @@ mod tests {
             assert_eq!(
                 manifest.features["default"], expected,
                 "unexpected default features for sync={sync}, async={asynchronous}"
+            );
+        }
+    }
+
+    #[test]
+    fn postgres_dependency_follows_sync_client() {
+        for (sync, asynchronous, expected) in [
+            (false, true, false),
+            (true, false, true),
+            (true, true, true),
+        ] {
+            let config = Config {
+                sync,
+                r#async: asynchronous,
+                ..Config::default()
+            };
+            let generated = gen_cargo_file(&DependencyAnalysis::default(), &config);
+            let manifest: cargo_toml::Manifest = toml::from_str(&generated).unwrap();
+
+            assert_eq!(
+                manifest.dependencies.contains_key("postgres"),
+                expected,
+                "unexpected postgres dependency for sync={sync}, async={asynchronous}"
             );
         }
     }

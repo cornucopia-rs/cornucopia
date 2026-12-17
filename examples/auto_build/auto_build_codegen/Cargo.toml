@@ -14,10 +14,6 @@ optional = true
 [dependencies.futures]
 version = "^0.3.32"
 
-[dependencies.postgres]
-version = "^0.19.13"
-optional = true
-
 [dependencies.postgres-protocol]
 version = "^0.6.11"
 

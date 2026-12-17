@@ -33,7 +33,17 @@ pub(crate) fn gen_lib(
         pub use type_traits::{ArraySql, BytesSql, IterSql, StringSql};
     };
 
-    let db_imports = if config.r#async {
+    let db_imports = if config.r#async && !config.sync {
+        // Async-only crates don't depend on the sync `postgres` crate at all,
+        // so `tokio_postgres` is re-exported whichever features are enabled.
+        quote! {
+            #[cfg(feature = "deadpool")]
+            pub use deadpool_postgres;
+
+            pub use tokio_postgres;
+            pub use tokio_postgres::fallible_iterator;
+        }
+    } else if config.r#async {
         quote! {
             #[cfg(feature = "deadpool")]
             pub use deadpool_postgres;
@@ -934,6 +944,42 @@ pub fn async_deadpool() -> proc_macro2::TokenStream {
             }
 
             #transaction_methods
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lib(sync: bool, asynchronous: bool) -> String {
+        let config = Config {
+            sync,
+            r#async: asynchronous,
+            ..Config::default()
+        };
+        gen_lib(&DependencyAnalysis::default(), &config).to_string()
+    }
+
+    fn reexports(lib: &str, krate: &str) -> bool {
+        lib.contains(&format!("pub use {krate} ;"))
+    }
+
+    #[test]
+    fn async_only_lib_does_not_reexport_postgres() {
+        let lib = lib(false, true);
+
+        assert!(reexports(&lib, "tokio_postgres"));
+        assert!(!reexports(&lib, "postgres"));
+    }
+
+    #[test]
+    fn sync_lib_reexports_postgres() {
+        for (sync, asynchronous) in [(true, false), (true, true)] {
+            assert!(
+                reexports(&lib(sync, asynchronous), "postgres"),
+                "missing postgres re-export for sync={sync}, async={asynchronous}"
+            );
         }
     }
 }

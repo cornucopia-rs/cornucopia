@@ -262,7 +262,6 @@ version = "0.0.0"
 dependencies = [
  "deadpool-postgres",
  "futures",
- "postgres",
  "postgres-protocol",
  "postgres-types",
  "tokio-postgres",
@@ -319,7 +318,6 @@ dependencies = [
  "chrono",
  "deadpool-postgres",
  "futures",
- "postgres",
  "postgres-protocol",
  "postgres-types",
  "tokio-postgres",
