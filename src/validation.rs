@@ -4,6 +4,7 @@ use crate::{
     parser::{Module, NullableIdent, Query, QueryDataStruct, Span, TypeAnnotation},
     prepare_queries::{PreparedField, PreparedModule},
     read_queries::ModuleInfo,
+    type_registrar::CornucopiaType,
     utils::{STRICT_KEYWORD, find_duplicate},
 };
 
@@ -273,6 +274,25 @@ pub(crate) fn named_struct_field(
     Ok(())
 }
 
+pub(crate) fn require_typed_param(
+    ty: &CornucopiaType,
+    info: &ModuleInfo,
+    param: SourceSpan,
+    name: &str,
+    ty_name: &str,
+) -> Result<(), Box<Error>> {
+    crate::codegen::gen_param_postgres_type(ty)
+        .ok_or_else(|| {
+            Box::new(Error::UntypedParam {
+                src: info.into(),
+                param,
+                name: name.to_string(),
+                ty_name: ty_name.to_string(),
+            })
+        })
+        .map(|_| ())
+}
+
 pub(crate) fn validate_preparation(module: &PreparedModule) -> Result<(), Box<Error>> {
     // Check generated name clash
     let mut name_registrar = BTreeMap::new();
@@ -486,6 +506,15 @@ pub mod error {
             ty: &'static str,
             #[label("from {ty} declared here")]
             pos: SourceSpan,
+        },
+        #[error("parameter `{name}` of type `{ty_name}` cannot be used in typed queries")]
+        UntypedParam {
+            #[source_code]
+            src: NamedSource<Arc<String>>,
+            name: String,
+            ty_name: String,
+            #[label("parameter declared here")]
+            param: SourceSpan,
         },
     }
 }

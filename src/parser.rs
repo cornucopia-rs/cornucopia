@@ -640,12 +640,13 @@ impl Query {
                 None => Err(Simple::new(None, inp.span_since(&before))),
             }
         })
-        .map_with(move |sql_str: String, e| {
+        .map_with(move |raw_sql: String, e| {
             let span: SimpleSpan = e.span();
             let range: Range<usize> = span.start()..span.end();
             let source_span: SourceSpan = range.into();
+            let source_offset = source_span.offset();
 
-            let mut sql_str = Self::clean_sql_comments(&sql_str)
+            let mut sql_str = Self::clean_sql_comments(&raw_sql)
                 .lines()
                 .filter(|line| !line.trim().is_empty())
                 .collect::<Vec<_>>()
@@ -661,7 +662,21 @@ impl Query {
                 sql_str.replace_range(start..=end, &format!("${}", index + 1));
             }
 
-            (sql_str, source_span, dedup_params)
+            // Bind parameter spans are extracted from the cleaned SQL, but error
+            // diagnostics are rendered against the original source. Re-extract
+            // from the raw SQL and offset the spans to point at the source.
+            let source_bind_params = Self::dedup_bind_params(Self::extract_bind_params(&raw_sql))
+                .into_iter()
+                .map(|param| {
+                    let start = source_offset + param.span.offset();
+                    Span {
+                        span: (start..start + param.span.len()).into(),
+                        value: param.value,
+                    }
+                })
+                .collect();
+
+            (sql_str, source_span, source_bind_params)
         })
     }
 
@@ -985,5 +1000,22 @@ mod tests {
         assert_eq!(query.bind_params.len(), 1);
         assert_eq!(query.bind_params[0].value, "v");
         assert_eq!(query.sql_str, "SELECT \"à\" FROM t WHERE \"à\" = $1");
+    }
+
+    #[test]
+    fn parse_query_bind_param_span_is_relative_to_source() {
+        let sql = "--! q\nSELECT id\n-- comment with :ignored\nFROM t WHERE id = :v;";
+        let module = parse_query_module(module_from(sql))
+            .expect("query with a bind parameter after a comment should parse successfully");
+        let query = &module.queries[0];
+
+        assert_eq!(query.bind_params.len(), 1);
+        let param = &query.bind_params[0];
+        assert_eq!(param.value, "v");
+        assert_eq!(
+            param.span.offset(),
+            sql.find(":v").unwrap() + 1,
+            "the parameter span should point at the parameter name in the source"
+        );
     }
 }

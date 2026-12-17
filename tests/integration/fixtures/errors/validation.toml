@@ -353,3 +353,23 @@ error = """
  2 │ SELECT id, name as _ FROM author;
    ╰────
   help: use a different name"""
+
+[[test]]
+name = "UntypedEnumParam"
+query = """
+--! set_mood
+UPDATE author SET mood = :m;
+"""
+schema = """
+CREATE TYPE mood AS ENUM ('happy', 'sad');
+ALTER TABLE author ADD COLUMN mood mood;
+"""
+require_typed = true
+error = """
+× parameter `m` of type `mood` cannot be used in typed queries
+   ╭─[queries/test.sql:2:27]
+ 1 │ --! set_mood
+ 2 │ UPDATE author SET mood = :m;
+   ·                           ┬
+   ·                           ╰── parameter declared here
+   ╰────"""
