@@ -35,3 +35,15 @@ FROM
    characters
 WHERE
     ROW(element, quality)::element_quality = :element_quality::element_quality;
+
+--! character_names
+SELECT
+    name
+FROM
+   characters;
+
+--! character_name_lists
+SELECT
+    ARRAY[name] AS names
+FROM
+   characters;

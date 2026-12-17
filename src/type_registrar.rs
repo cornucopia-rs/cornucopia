@@ -14,14 +14,33 @@ use crate::{
 
 use self::error::Error;
 
-/// Whether a generated Rust type string refers to the `'a` lifetime.
-pub(crate) fn uses_lifetime(ty: &str) -> bool {
-    ty.match_indices("'a").any(|(i, m)| {
-        !ty[i + m.len()..]
+/// Byte offsets of each `'a` lifetime in a generated Rust type string.
+fn lifetime_indices(ty: &str) -> impl Iterator<Item = usize> + '_ {
+    ty.match_indices("'a").filter_map(move |(i, m)| {
+        let is_lifetime = !ty[i + m.len()..]
             .chars()
             .next()
-            .is_some_and(|c| c.is_alphanumeric() || c == '_')
+            .is_some_and(|c| c.is_alphanumeric() || c == '_');
+        is_lifetime.then_some(i)
     })
+}
+
+/// Whether a generated Rust type string refers to the `'a` lifetime.
+pub(crate) fn uses_lifetime(ty: &str) -> bool {
+    lifetime_indices(ty).next().is_some()
+}
+
+/// Replaces each `'a` lifetime in a generated Rust type string with `'_`.
+fn elide_lifetime(ty: &str) -> String {
+    let mut elided = String::with_capacity(ty.len());
+    let mut rest = 0;
+    for i in lifetime_indices(ty) {
+        elided.push_str(&ty[rest..i]);
+        elided.push_str("'_");
+        rest = i + "'a".len();
+    }
+    elided.push_str(&ty[rest..]);
+    elided
 }
 
 /// A struct containing a postgres type and its Rust-equivalent.
@@ -320,9 +339,14 @@ impl CornucopiaType {
                 borrowed_name,
                 ..
             } => {
-                // If user explicitly provides a borrowed type, use it
+                // If user explicitly provides a borrowed type, use it. Without
+                // a lifetime its `'a` is elided, like the built-in `&str`.
                 if let Some(borrowed) = borrowed_name {
-                    return borrowed.clone();
+                    return if has_lifetime {
+                        borrowed.clone()
+                    } else {
+                        elide_lifetime(borrowed)
+                    };
                 }
                 // Otherwise use default borrowed type based on pg_ty
                 match *pg_ty {
@@ -613,7 +637,7 @@ pub(crate) mod error {
 mod tests {
     use postgres_types::{Kind, Type};
 
-    use super::{CornucopiaType, uses_lifetime};
+    use super::{CornucopiaType, elide_lifetime, uses_lifetime};
 
     fn mapped(rust_name: &str, borrowed_name: Option<&str>, is_copy: bool) -> CornucopiaType {
         CornucopiaType::Simple {
@@ -632,6 +656,14 @@ mod tests {
         assert!(!uses_lifetime("pgvector::Vector"));
         assert!(!uses_lifetime("Ref<'ab>"));
         assert!(!uses_lifetime("Ref<'a_b>"));
+    }
+
+    #[test]
+    fn elides_lifetime_in_type() {
+        assert_eq!(elide_lifetime("my::Ref<'a>"), "my::Ref<'_>");
+        assert_eq!(elide_lifetime("Pair<'a, &'a str>"), "Pair<'_, &'_ str>");
+        assert_eq!(elide_lifetime("Ref<'ab>"), "Ref<'ab>");
+        assert_eq!(elide_lifetime("pgvector::Vector"), "pgvector::Vector");
     }
 
     #[test]

@@ -3,8 +3,9 @@
 use cornucopia::{
     client::Params,
     queries::module_1::{
-        CharactersByElementAndQualityParams, characters, characters_by_element_and_quality,
-        characters_by_element_quality, element_qualities, select_character_by_element,
+        CharactersByElementAndQualityParams, character_name_lists, character_names, characters,
+        characters_by_element_and_quality, characters_by_element_quality, element_qualities,
+        select_character_by_element,
     },
     types::{ElementQualityBorrowed, Quality},
 };
@@ -57,6 +58,13 @@ pub async fn main() {
         .await
         .unwrap();
     dbg!(ids);
+
+    // A single column with a borrowed type mapping is returned as the owned type.
+    let names = character_names().bind(&client).all().await.unwrap();
+    dbg!(names);
+
+    let name_lists = character_name_lists().bind(&client).all().await.unwrap();
+    dbg!(name_lists);
 }
 
 /// Connection pool configuration.
