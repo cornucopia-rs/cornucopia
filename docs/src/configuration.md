@@ -34,6 +34,12 @@ params-only = false
 
 # Skip query files whose name starts with `_` (default: false).
 ignore-underscore-files = false
+
+# Fail code generation when a query has a parameter whose type isn't built
+# into PostgreSQL (enums, composites, domains, and extension types such as
+# `citext`), so every unprepared query is sent with typed parameters
+# (default: false).
+require-typed = false
 ```
 
 ~~~admonish warning

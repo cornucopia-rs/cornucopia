@@ -47,9 +47,13 @@ authors().bind(&client, Some("Greece")).all().await?;
 
 This approach intelligently handles statement preparation:
 - If your client supports statement caching (like `deadpool-postgres`), it will automatically cache-prepare the statement
-- If not, it executes without preparation to avoid unnecessary latency for one-off queries
+- If not, it executes without preparation to avoid unnecessary latency for one-off queries. When every parameter has a built-in PostgreSQL type, the parameter types are sent along with the query, so it only takes a single round trip
 
 This is the recommended approach for most applications, especially when using connection pools such as `deadpool-postgres`.
+
+```admonish note
+Because typed queries are sent in a single round trip without a separate prepare step, they also work with connection poolers that don't support prepared statements, such as Cloudflare Hyperdrive. Parameters with custom types (enums, composites and domains) or extension types like `citext` can't be typed, so queries using them fall back to preparing the statement first. If you need every query to be typed, set `require-typed = true` in your [`cornucopia.toml`](../configuration.md#code-generation) to make this a code generation error instead.
+```
 
 #### Explicit preparation with `prepare()`
 For queries that will be executed multiple times with different parameters, you can explicitly prepare the statement:
