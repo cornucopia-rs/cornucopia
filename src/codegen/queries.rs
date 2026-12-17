@@ -5,6 +5,7 @@ use crate::{
     codegen::ModCtx,
     config::Config,
     prepare_queries::{Preparation, PreparedItem, PreparedModule, PreparedQuery},
+    type_registrar::uses_lifetime,
 };
 
 fn gen_params_struct(params: &PreparedItem, ctx: &GenCtx) -> proc_macro2::TokenStream {
@@ -133,9 +134,16 @@ fn gen_row_structs(row: &PreparedItem, ctx: &GenCtx, config: &Config) -> proc_ma
 
         let borrowed_name = format_ident!("{}Borrowed", name.to_string());
 
-        let borrowed_fields_ty: Vec<_> = fields
+        let borrowed_fields_str: Vec<_> = fields.iter().map(|p| p.brw_ty(true, ctx)).collect();
+        // Mapped types without a borrowed form leave nothing that uses the lifetime.
+        let lifetime = if borrowed_fields_str.iter().any(|ty| uses_lifetime(ty)) {
+            quote!(<'a>)
+        } else {
+            quote!()
+        };
+        let borrowed_fields_ty: Vec<_> = borrowed_fields_str
             .iter()
-            .map(|p| syn::parse_str::<syn::Type>(&p.brw_ty(true, ctx)).unwrap())
+            .map(|ty| syn::parse_str::<syn::Type>(ty).unwrap())
             .collect();
 
         let field_assignments = fields.iter().map(|f| f.owning_assign());
@@ -168,15 +176,15 @@ fn gen_row_structs(row: &PreparedItem, ctx: &GenCtx, config: &Config) -> proc_ma
 
         quote! {
             #(#[#custom_attrs_borrowed])*
-            pub struct #borrowed_name<'a> {
+            pub struct #borrowed_name #lifetime {
                 #(#borrowed_fields_with_attrs,)*
             }
 
-            impl<'a> From<#borrowed_name<'a>> for #name_ident {
+            impl #lifetime From<#borrowed_name #lifetime> for #name_ident {
                 fn from(
                     #borrowed_name {
                         #(#fields_name,)*
-                    }: #borrowed_name<'a>
+                    }: #borrowed_name #lifetime
                 ) -> Self {
                     Self {
                         #(#field_assignments,)*
