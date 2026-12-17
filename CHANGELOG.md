@@ -11,25 +11,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Use query_typed and variants ([#305](https://github.com/cornucopia-rs/cornucopia/pull/305))
-- Source the `.env` file for environment variables ([#318](https://github.com/cornucopia-rs/cornucopia/pull/318))
+- send typed parameters with unprepared queries using `query_typed`, so they take a single round trip, and add the `require-typed` option ([#305](https://github.com/cornucopia-rs/cornucopia/pull/305))
+- source the `.env` file for environment variables ([#318](https://github.com/cornucopia-rs/cornucopia/pull/318))
 
 ### Fixed
 
-- elide borrowed-type lifetime in single-column queries
-- drop unused lifetime from composites without borrowed fields
-- drop the sync postgres crate from async-only crates
+- fix compile error in single-column queries returning a type mapped with a `borrowed-type`
+- drop unused lifetime from composite types without borrowed fields
+- don't depend on or re-export the sync `postgres` crate in async-only generated crates
 - drop unused lifetime for non-copy mapped types without a borrowed lifetime ([#348](https://github.com/cornucopia-rs/cornucopia/pull/348))
 - keep the sync driver out of async-only defaults ([#346](https://github.com/cornucopia-rs/cornucopia/pull/346))
 - probe container health over TCP ([#336](https://github.com/cornucopia-rs/cornucopia/pull/336))
 
-### Other
-
-- Generate the client trait and impls from one template ([#331](https://github.com/cornucopia-rs/cornucopia/pull/331))
-- update deps
-
 ### Refactor
 
+- generate the client trait and impls from one template ([#331](https://github.com/cornucopia-rs/cornucopia/pull/331))
 - use slice for params in query_raw ([#335](https://github.com/cornucopia-rs/cornucopia/pull/335))
 
 ## [1.0.1](https://github.com/cornucopia-rs/cornucopia/compare/cornucopia-v1.0.0...cornucopia-v1.0.1) - 2026-08-12
