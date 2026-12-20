@@ -544,7 +544,7 @@ pub mod sync {
             NamedComplexQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor:
@@ -1068,7 +1068,7 @@ pub mod async_ {
             NamedComplexQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |

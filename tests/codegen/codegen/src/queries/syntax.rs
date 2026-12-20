@@ -822,7 +822,7 @@ pub mod sync {
             CloneCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -849,7 +849,7 @@ pub mod sync {
             CloneCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -1606,7 +1606,7 @@ pub mod sync {
             TypeofQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row: &postgres::Row| -> Result<super::TypeofBorrowed, postgres::Error> {
@@ -1642,7 +1642,7 @@ pub mod sync {
             SelectCommentQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor:
@@ -1920,7 +1920,7 @@ pub mod sync {
             SemicolonInCommentQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |
@@ -2617,7 +2617,7 @@ pub mod async_ {
             CloneCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -2644,7 +2644,7 @@ pub mod async_ {
             CloneCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -3453,7 +3453,7 @@ pub mod async_ {
             TypeofQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |
@@ -3491,7 +3491,7 @@ pub mod async_ {
             SelectCommentQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |
@@ -3791,7 +3791,7 @@ pub mod async_ {
             SemicolonInCommentQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |

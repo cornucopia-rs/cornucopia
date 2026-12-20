@@ -616,7 +616,7 @@ pub mod sync {
             NullityQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor:
@@ -653,7 +653,7 @@ pub mod sync {
             NullityCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -683,7 +683,7 @@ pub mod sync {
             NullityCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -714,7 +714,7 @@ pub mod sync {
             VecNullityCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -744,7 +744,7 @@ pub mod sync {
             TestNestedCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |
@@ -781,7 +781,7 @@ pub mod sync {
             OptionNullityCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -812,7 +812,7 @@ pub mod sync {
             OptionNullityCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -842,7 +842,7 @@ pub mod sync {
             TestDirectCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |
@@ -1488,7 +1488,7 @@ pub mod async_ {
             NullityQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |
@@ -1526,7 +1526,7 @@ pub mod async_ {
             NullityCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -1556,7 +1556,7 @@ pub mod async_ {
             NullityCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -1587,7 +1587,7 @@ pub mod async_ {
             VecNullityCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -1617,7 +1617,7 @@ pub mod async_ {
             TestNestedCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row: &tokio_postgres::Row| -> Result<
@@ -1655,7 +1655,7 @@ pub mod async_ {
             OptionNullityCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -1686,7 +1686,7 @@ pub mod async_ {
             OptionNullityCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -1716,7 +1716,7 @@ pub mod async_ {
             TestDirectCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row: &tokio_postgres::Row| -> Result<
