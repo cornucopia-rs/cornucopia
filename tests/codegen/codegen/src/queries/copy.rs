@@ -202,7 +202,7 @@ pub mod sync {
             CloneCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -258,7 +258,7 @@ pub mod sync {
             CopyCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -487,7 +487,7 @@ pub mod async_ {
             CloneCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -544,7 +544,7 @@ pub mod async_ {
             CopyCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),

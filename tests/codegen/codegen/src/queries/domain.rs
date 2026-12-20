@@ -254,7 +254,7 @@ pub mod sync {
             SelectNightmareDomainQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |
@@ -376,7 +376,7 @@ pub mod sync {
             SelectNightmareDomainNullQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row: &postgres::Row| -> Result<
@@ -588,7 +588,7 @@ pub mod async_ {
             SelectNightmareDomainQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row: &tokio_postgres::Row| -> Result<
@@ -714,7 +714,7 @@ pub mod async_ {
             SelectNightmareDomainNullQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row: &tokio_postgres::Row| -> Result<

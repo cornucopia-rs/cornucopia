@@ -5,7 +5,7 @@ use crate::{
     codegen::{ModCtx, gen_param_postgres_type},
     config::Config,
     prepare_queries::{Preparation, PreparedItem, PreparedModule, PreparedQuery},
-    type_registrar::uses_lifetime,
+    type_registrar::{CornucopiaType, uses_lifetime},
 };
 
 fn gen_params_struct(params: &PreparedItem, ctx: &GenCtx) -> proc_macro2::TokenStream {
@@ -406,7 +406,18 @@ fn gen_query_fn(
         .map(|idx| format_ident!("{}", param_field[*idx].ident.rs))
         .collect();
 
+    // `query_typed` skips the prepare step, so tokio-postgres has to look up the type of
+    // a result column it does not know (an enum, a composite, a domain...) while the result
+    // is being read, which can hang the connection. Such queries use the prepared path.
+    let result_types_are_builtin = row.as_ref().is_none_or(|(idx, _)| {
+        let item = module.rows.get_index(*idx).unwrap().1;
+        all_builtin(item.fields.iter().map(|f| f.ty.as_ref()))
+    });
+
     let typed_params = (|| {
+        if !result_types_are_builtin {
+            return quote! { None };
+        }
         let mut items = Vec::new();
         for idx in order {
             let p = &param_field[*idx];
@@ -824,4 +835,60 @@ pub(crate) fn gen_queries(vfs: &mut Vfs, preparation: &Preparation, config: &Con
     };
 
     vfs.add("src/queries.rs", tokens);
+}
+
+/// Whether every type is a built-in PostgreSQL type that the driver knows without a lookup.
+fn all_builtin<'a>(types: impl Iterator<Item = &'a CornucopiaType>) -> bool {
+    types
+        .into_iter()
+        .all(|ty| gen_param_postgres_type(ty).is_some())
+}
+
+#[cfg(test)]
+mod tests {
+    use postgres_types::{Kind, Type};
+
+    use super::all_builtin;
+    use crate::type_registrar::CornucopiaType;
+
+    fn simple(pg_ty: Type) -> CornucopiaType {
+        CornucopiaType::Simple {
+            pg_ty,
+            rust_name: "T".to_string(),
+            borrowed_name: None,
+            is_copy: true,
+        }
+    }
+
+    #[test]
+    fn builtin_result_types_keep_the_typed_query() {
+        let types = [simple(Type::INT4), simple(Type::TEXT), simple(Type::UUID)];
+
+        assert!(all_builtin(types.iter()));
+    }
+
+    #[test]
+    fn no_result_columns_keep_the_typed_query() {
+        assert!(all_builtin([].iter()));
+    }
+
+    #[test]
+    fn an_enum_result_column_uses_the_prepared_query() {
+        let mood = Type::new(
+            "mood".into(),
+            16_400,
+            Kind::Enum(vec!["happy".into(), "sad".into()]),
+            "public".into(),
+        );
+        let types = [simple(Type::INT4), simple(mood)];
+
+        assert!(!all_builtin(types.iter()));
+    }
+
+    #[test]
+    fn a_domain_or_extension_result_column_uses_the_prepared_query() {
+        let citext = Type::new("citext".into(), 16_385, Kind::Simple, "public".into());
+
+        assert!(!all_builtin([simple(citext)].iter()));
+    }
 }

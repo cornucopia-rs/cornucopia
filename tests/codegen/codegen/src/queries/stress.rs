@@ -1838,7 +1838,7 @@ pub mod sync {
             EverythingQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor:
@@ -1906,7 +1906,7 @@ pub mod sync {
             EverythingNullQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor:
@@ -2479,7 +2479,7 @@ pub mod sync {
             EverythingArrayQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |
@@ -2542,7 +2542,7 @@ pub mod sync {
             EverythingArrayNullQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |
@@ -3309,7 +3309,7 @@ pub mod sync {
             NightmareCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -3366,7 +3366,7 @@ pub mod sync {
             SchemaNightmareCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -4180,7 +4180,7 @@ pub mod async_ {
             EverythingQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |
@@ -4249,7 +4249,7 @@ pub mod async_ {
             EverythingNullQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |
@@ -4829,7 +4829,7 @@ pub mod async_ {
             EverythingArrayQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |
@@ -4892,7 +4892,7 @@ pub mod async_ {
             EverythingArrayNullQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row: &tokio_postgres::Row| -> Result<
@@ -5667,7 +5667,7 @@ pub mod async_ {
             NightmareCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
@@ -5725,7 +5725,7 @@ pub mod async_ {
             SchemaNightmareCompositeQuery {
                 client,
                 params: [],
-                typed_params: Some([]),
+                typed_params: None,
                 query: self.0,
                 cached: self.1.as_ref(),
                 extractor: |row| Ok(row.try_get(0)?),
